@@ -1,0 +1,82 @@
+<div class="popup-container">
+    <div class="popup-header">
+        <button class="btn btn-text" onclick="openPopup('classes')">
+            <i class="fas fa-arrow-left"></i> Back to Classes
+        </button>
+        <h2><i class="fas fa-clipboard-check"></i> Mark Attendance</h2>
+        <div class="subject-info">
+            <span class="subject-code">{{ subject.subject_code }}</span>
+            <h3>{{ subject.subject_name }}</h3>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('save_attendance') }}" onsubmit="return confirmAttendance()">
+        <input type="hidden" name="subject_id" value="{{ subject.id }}">
+
+        <div class="attendance-controls">
+            <button type="button" class="btn btn-outline btn-sm" onclick="selectAll('present')">
+                <i class="fas fa-check-double"></i> Mark All Prior
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="selectAll('absent')">
+                <i class="fas fa-times"></i> Mark All Absent
+            </button>
+            <span class="selected-count">Present: <strong id="countDisplay">0</strong> / {{ students|length }}</span>
+        </div>
+
+        <div class="students-list">
+            {% for student in students %}
+            <div class="student-row">
+                <div class="student-info">
+                    <div class="student-avatar">
+                        {{ student.full_name[0] }}
+                    </div>
+                    <div class="student-details">
+                        <h4>{{ student.full_name }}</h4>
+                        <p>{{ student.student_id }} • {{ student.program }} • Sem {{ student.semester }}</p>
+                    </div>
+                </div>
+
+                <div class="student-attendance-stats">
+                    {% if student.total_classes > 0 %}
+                    <span class="attendance-percentage 
+                        {% if (student.attended_classes / student.total_classes * 100) >= 75 %}good
+                        {% elif (student.attended_classes / student.total_classes * 100) >= 60 %}warning
+                        {% else %}danger{% endif %}">
+                        {{ "%.1f"|format((student.attended_classes or 0) / (student.total_classes or 1) * 100) }}%
+                    </span>
+                    <span class="attendance-details">{{ student.attended_classes }}/{{ student.total_classes }}
+                        classes</span>
+                    {% else %}
+                    <span class="attendance-percentage">N/A</span>
+                    <span class="attendance-details">No records</span>
+                    {% endif %}
+                </div>
+
+                <div class="attendance-buttons">
+                    <!-- Hidden Checkbox for Backend -->
+                    <input type="checkbox" name="attended[]" value="{{ student.id }}" id="chk_{{ student.id }}"
+                        style="display:none;">
+
+                    <button type="button" class="btn-attend btn-absent active" id="btn_absent_{{ student.id }}"
+                        onclick="updateAttendanceStatus({{ student.id }}, 'absent')">
+                        Absent
+                    </button>
+                    <button type="button" class="btn-attend btn-present" id="btn_present_{{ student.id }}"
+                        onclick="updateAttendanceStatus({{ student.id }}, 'present')">
+                        Present
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn btn-outline" onclick="closePopup()">
+                <i class="fas fa-times"></i> Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Save Attendance
+            </button>
+        </div>
+    </form>
+</div>

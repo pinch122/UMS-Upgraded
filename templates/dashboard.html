@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - University Management System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Student Info Card -->
+    <div class="student-info-card">
+        <div class="info-left">
+            <div class="avatar">
+                <i class="fas fa-user-graduate"></i>
+            </div>
+            <div class="info-details">
+                <h2>{{ session.full_name }}</h2>
+                <p><strong>Student ID:</strong> {{ data.student.student_id }}</p>
+                <p><strong>Program:</strong> {{ data.student.program }}</p>
+                <p><strong>Semester:</strong> {{ data.student.semester }}</p>
+            </div>
+        </div>
+        <div class="info-right">
+            <div class="cgpa-badge">
+                <span class="cgpa-label">CGPA</span>
+                <span class="cgpa-value">{{ "%.2f"|format(data.student.cgpa or 0.0) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Tiles -->
+    <div class="dashboard-tiles">
+        <!-- Academics Tile -->
+        <div class="tile academics-tile">
+            <div class="tile-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="tile-content">
+                <h3>Academics</h3>
+                <div class="tile-stats">
+                    <div class="stat">
+                        <span class="stat-value">{{ "%.1f"|format(data.attendance_summary.avg_attendance or 0.0)
+                            }}%</span>
+                        <span class="stat-label">Avg. Attendance</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value">{{ data.pending_assignments }}</span>
+                        <span class="stat-label">Pending Assignments</span>
+                    </div>
+                </div>
+                <p class="tile-description">
+                    View your attendance, CGPA, and upcoming assignments
+                </p>
+                <a href="{{ url_for('academics') }}" class="tile-btn">
+                    View Details <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Placements Tile -->
+        <div class="tile placements-tile">
+            <div class="tile-icon">
+                <i class="fas fa-briefcase"></i>
+            </div>
+            <div class="tile-content">
+                <h3>Placement Portal</h3>
+                <div class="tile-stats">
+                    <div class="stat">
+                        <span class="stat-value">{{ data.eligible_drives }}</span>
+                        <span class="stat-label">Eligible Drives</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value">15+</span>
+                        <span class="stat-label">Companies</span>
+                    </div>
+                </div>
+                <p class="tile-description">
+                    Track placement drives, company visits, and opportunities
+                </p>
+                <a href="{{ url_for('placements') }}" class="tile-btn">
+                    View Details <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Events Tile -->
+        <div class="tile events-tile">
+            <div class="tile-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="tile-content">
+                <h3>What's Happening</h3>
+                <div class="tile-stats">
+                    <div class="stat">
+                        <span class="stat-value">{{ data.upcoming_events }}</span>
+                        <span class="stat-label">Upcoming Events</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value">Active</span>
+                        <span class="stat-label">This Month</span>
+                    </div>
+                </div>
+                <p class="tile-description">
+                    Stay updated with university events and activities
+                </p>
+                <a href="{{ url_for('events') }}" class="tile-btn">
+                    View Details <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Announcements -->
+    <div class="section"
+        style="margin-bottom: 30px; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+        <div class="section-header"
+            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; color: #333;"><i class="fas fa-bullhorn"
+                    style="color: #667eea; margin-right: 10px;"></i> Latest Announcements</h3>
+            <a href="{{ url_for('events') }}" style="font-size: 14px; color: #667eea; text-decoration: none;">View
+                All</a>
+        </div>
+        <div class="announcements-list">
+            {% if data.announcements %}
+            {% for ann in data.announcements %}
+            <div class="announcement-item"
+                style="padding: 15px; border-bottom: 1px solid #eee; display: flex; gap: 15px; align-items: center;">
+                <div class="ann-icon"
+                    style="width: 40px; height: 40px; background: #f0f4ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #667eea; flex-shrink: 0;">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <div class="ann-content">
+                    <h4 style="margin: 0 0 5px 0; font-size: 16px; color: #333;">{{ ann.title }}</h4>
+                    <p style="margin: 0; font-size: 13px; color: #666; line-height: 1.4;">{{ ann.content[:150] }}{% if
+                        ann.content|length > 150 %}...{% endif %}</p>
+                    <small style="color: #999; font-size: 11px;">{{ ann.created_at }}</small>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p style="text-align: center; color: #888; padding: 20px;">No new announcements at the moment.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+        <div class="actions-grid">
+            <a href="{{ url_for('academics') }}" class="action-card">
+                <i class="fas fa-chart-line"></i>
+                <span>Check Attendance</span>
+            </a>
+            <a href="{{ url_for('placements') }}" class="action-card">
+                <i class="fas fa-building"></i>
+                <span>View Companies</span>
+            </a>
+            <a href="{{ url_for('events') }}" class="action-card">
+                <i class="fas fa-calendar-check"></i>
+                <span>Event Calendar</span>
+            </a>
+            <a href="{{ url_for('academics') }}" class="action-card">
+                <i class="fas fa-tasks"></i>
+                <span>Assignments</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

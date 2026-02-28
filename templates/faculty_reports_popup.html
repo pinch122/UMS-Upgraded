@@ -1,0 +1,73 @@
+<div class="popup-container">
+    <h2><i class="fas fa-chart-line"></i> Student Reports</h2>
+    <p>View detailed reports for each student</p>
+
+    <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" onkeyup="searchStudents()"
+            placeholder="Search by name, student ID, or program...">
+    </div>
+
+    <div class="students-table-container">
+        <table class="students-table" id="studentsTable">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Program</th>
+                    <th>Semester</th>
+                    <th>CGPA</th>
+                    <th>Email</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td><strong>{{ student.student_id }}</strong></td>
+                    <td>{{ student.full_name }}</td>
+                    <td>{{ student.program }}</td>
+                    <td>{{ student.semester }}</td>
+                    <td>
+                        <span
+                            class="cgpa-badge {% if student.cgpa >= 8.0 %}excellent{% elif student.cgpa >= 7.0 %}good{% else %}average{% endif %}">
+                            {{ "%.2f"|format(student.cgpa or 0.0) }}
+                        </span>
+                    </td>
+                    <td>{{ student.email }}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="viewStudentDetail({{ student.id }})">
+                            <i class="fas fa-eye"></i> View Report
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="summary-stats">
+        <div class="stat-box">
+            <i class="fas fa-users"></i>
+            <div>
+                <strong>{{ students|length }}</strong>
+                <span>Total Students</span>
+            </div>
+        </div>
+        <div class="stat-box">
+            <i class="fas fa-trophy"></i>
+            <div>
+                <strong>{{ students|selectattr('cgpa', '>=', 8.0)|list|length }}</strong>
+                <span>CGPA ≥ 8.0</span>
+            </div>
+        </div>
+        <div class="stat-box">
+            <i class="fas fa-chart-line"></i>
+            <div>
+                <strong>{{ "%.2f"|format((students|map(attribute='cgpa')|sum or 0.0) / ([students|length, 1]|max))
+                    }}</strong>
+                <span>Average CGPA</span>
+            </div>
+        </div>
+    </div>
+</div>

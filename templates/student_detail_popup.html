@@ -1,0 +1,141 @@
+<div class="popup-container">
+    <div class="popup-header">
+        <button class="btn btn-text" onclick="openPopup('reports')">
+            <i class="fas fa-arrow-left"></i> Back to Reports
+        </button>
+        <h2><i class="fas fa-user-graduate"></i> Student Report</h2>
+    </div>
+
+    <!-- Student Info Card -->
+    <div class="student-info-card">
+        <div class="student-avatar-large">
+            {{ student.full_name[0] }}
+        </div>
+        <div class="student-info-details">
+            <h3>{{ student.full_name }}</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Student ID:</span>
+                    <span class="value">{{ student.student_id }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Program:</span>
+                    <span class="value">{{ student.program }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Semester:</span>
+                    <span class="value">{{ student.semester }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Email:</span>
+                    <span class="value">{{ student.email }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="cgpa-display">
+            <span class="cgpa-label">CGPA</span>
+            <span class="cgpa-value">{{ "%.2f"|format(student.cgpa or 0.0) }}</span>
+        </div>
+    </div>
+
+    <!-- Attendance Section -->
+    <div class="report-section">
+        <h3><i class="fas fa-chart-bar"></i> Attendance Report</h3>
+
+        {% if attendance %}
+        <div class="attendance-cards">
+            {% for att in attendance %}
+            <div class="attendance-card-small">
+                <div class="card-header">
+                    <strong>{{ att.subject_name }}</strong>
+                    <span class="subject-code">{{ att.subject_code }}</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar"
+                        style="width: {{ att.percentage }}%; 
+                        background: {% if att.percentage >= 75 %}#10b981{% elif att.percentage >= 60 %}#f59e0b{% else %}#ef4444{% endif %};">
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="percentage">{{ "%.1f"|format(att.percentage or 0.0) }}%</span>
+                    <span class="classes">{{ att.attended_classes }}/{{ att.total_classes }} classes</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="attendance-summary">
+            <div class="summary-item">
+                <i class="fas fa-calendar-check"></i>
+                <div>
+                    <strong>{{ attendance|map(attribute='attended_classes')|sum }}</strong>
+                    <span>Classes Attended</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <i class="fas fa-calendar"></i>
+                <div>
+                    <strong>{{ attendance|map(attribute='total_classes')|sum }}</strong>
+                    <span>Total Classes</span>
+                </div>
+            </div>
+            <div class="summary-item">
+                <i class="fas fa-percentage"></i>
+                <div>
+                    <strong>{{ "%.1f"|format((attendance|map(attribute='attended_classes')|sum or 0.0) /
+                        ([attendance|map(attribute='total_classes')|sum, 1]|max) * 100) }}%</strong>
+                    <span>Overall Attendance</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <p class="no-data">No attendance records available</p>
+        {% endif %}
+    </div>
+
+    <!-- Assignments Section -->
+    <div class="report-section">
+        <h3><i class="fas fa-tasks"></i> Assignments Status</h3>
+
+        {% if assignments %}
+        <div class="assignments-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Assignment</th>
+                        <th>Subject</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                    <tr>
+                        <td><strong>{{ assignment.title }}</strong></td>
+                        <td>{{ assignment.subject_name }}</td>
+                        <td>{{ assignment.due_date }}</td>
+                        <td>
+                            <span class="status-badge status-{{ assignment.status }}">
+                                {{ assignment.status|title }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="no-data">No assignments assigned</p>
+        {% endif %}
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="report-actions">
+        <button class="btn btn-outline" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+        <button class="btn btn-outline" onclick="alert('Export feature coming soon!')">
+            <i class="fas fa-download"></i> Export PDF
+        </button>
+    </div>
+</div>

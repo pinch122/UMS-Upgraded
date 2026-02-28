@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+
+{% block title %}Events - University Management System{% endblock %}
+{% block page_title %}What's Happening in the University{% endblock %}
+
+{% block content %}
+<div class="events-page">
+    <!-- Page Header -->
+    <div class="page-intro">
+        <h2>Stay Connected with Campus Life</h2>
+        <p>Explore upcoming events, workshops, competitions, and activities happening at the university</p>
+    </div>
+
+    <!-- Upcoming Events -->
+    <div class="events-container">
+        <!-- Main Content: Upcoming Events -->
+        <div class="events-main">
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-calendar-check"></i> Upcoming Events</h2>
+                    <p>Don't miss out on these exciting events</p>
+                </div>
+
+                {% if session.user_type == 'admin' %}
+                <div class="admin-actions-bar" style="margin-bottom: 20px;">
+                    <button class="btn btn-primary" onclick="openAddEventModal()">
+                        <i class="fas fa-plus"></i> Add New Event
+                    </button>
+                </div>
+                {% endif %}
+
+                {% if upcoming_events %}
+                <!-- Event Filters -->
+                <div class="event-filters">
+                    <button class="filter-tab active" data-filter="all">All</button>
+                    <button class="filter-tab" data-filter="technical">Technical</button>
+                    <button class="filter-tab" data-filter="cultural">Cultural</button>
+                    <button class="filter-tab" data-filter="sports">Sports</button>
+                    <button class="filter-tab" data-filter="workshop">Workshop</button>
+                    <button class="filter-tab" data-filter="competition">Competition</button>
+                    <button class="filter-tab" data-filter="placement">Placement</button>
+                </div>
+
+                <div class="events-timeline">
+                    {% for event in upcoming_events %}
+                    <div class="event-card" data-type="{{ event.event_type|lower }}">
+                        <div class="event-date-badge">
+                            <span class="day">{{ event.event_date[-2:] }}</span>
+                            <span class="month">{{ event.event_date[5:7] }}</span>
+                            <span class="year">{{ event.event_date[:4] }}</span>
+                        </div>
+
+                        <div class="event-content">
+                            <div class="event-header">
+                                <h3>{{ event.event_name }}</h3>
+                                <span class="event-type type-{{ event.event_type|lower|replace(' ', '-') }}">
+                                    {{ event.event_type }}
+                                </span>
+                            </div>
+
+                            <div class="event-details-preview">
+                                <div class="detail-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span>{{ event.location }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-user-tie"></i>
+                                    <span>Organized by {{ event.organizer }}</span>
+                                </div>
+                            </div>
+
+                            {% if event.description %}
+                            <p class="event-description-preview">{{ event.description[:100] }}...</p>
+                            {% endif %}
+
+                            <div class="event-actions">
+                                {% set ns = namespace(is_registered=false) %}
+                                {% for reg in registered_events %}
+                                {% if reg.id == event.id %}
+                                {% set ns.is_registered = true %}
+                                {% endif %}
+                                {% endfor %}
+
+                                {% if ns.is_registered %}
+                                <button class="btn btn-success btn-sm" disabled>
+                                    <i class="fas fa-check"></i> Registered
+                                </button>
+                                {% else %}
+                                <button class="btn btn-primary btn-sm"
+                                    onclick="openRegisterModal('{{ event.id }}', '{{ event.event_name }}')">
+                                    <i class="fas fa-user-plus"></i> Register
+                                </button>
+                                {% endif %}
+
+                                <button class="btn btn-outline btn-sm"
+                                    onclick="openDetailsModal('{{ event.event_name }}', '{{ event.event_date }}', '{{ event.location }}', '{{ event.organizer }}', '{{ event.event_type }}', `{{ event.description }}`)">
+                                    <i class="fas fa-info-circle"></i> Details
+                                </button>
+
+                                {% if session.user_type == 'admin' %}
+                                <a href="{{ url_for('admin_delete_event', event_id=event.id) }}"
+                                    class="btn btn-danger btn-sm"
+                                    onclick="return confirm('Are you sure you want to delete this event?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-calendar-times"></i>
+                    <h3>No upcoming events</h3>
+                    <p>Check back later for new events and activities</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Sidebar: Registered Events -->
+        <div class="events-sidebar">
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-bookmark"></i> Registered</h2>
+                    <p>Events you are attending</p>
+                </div>
+
+                {% if registered_events %}
+                <div class="registered-events-list">
+                    {% for event in registered_events %}
+                    <div class="registered-event-item">
+                        <div class="reg-date">
+                            <span class="day">{{ event.event_date[-2:] }}</span>
+                            <span class="month">{{ event.event_date[5:7] }}</span>
+                        </div>
+                        <div class="reg-info">
+                            <h4>{{ event.event_name }}</h4>
+                            <p>{{ event.location }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state small">
+                    <p>You haven't registered for any events yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Details Modal -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDetailsModal()">&times;</span>
+            <h2 id="modalEventName"></h2>
+            <div class="modal-meta">
+                <span id="modalEventType" class="event-type"></span>
+                <span id="modalEventDate"><i class="far fa-calendar"></i> <span></span></span>
+                <span id="modalEventLocation"><i class="fas fa-map-marker-alt"></i> <span></span></span>
+                <span id="modalEventOrganizer"><i class="fas fa-user-tie"></i> <span></span></span>
+            </div>
+            <div class="modal-body">
+                <h3>Description</h3>
+                <p id="modalEventDescription"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Confirmation Modal -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content small-modal">
+            <span class="close" onclick="closeRegisterModal()">&times;</span>
+            <h2>Confirm Registration</h2>
+            <p>Are you sure you want to register for <strong id="regEventName"></strong>?</p>
+            <form id="registerForm" method="POST" action="">
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeRegisterModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Registration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+    <!-- Past Events -->
+    {% if past_events %}
+    <div class="section">
+        <div class="section-header">
+            <h2><i class="fas fa-history"></i> Recent Past Events</h2>
+            <p>Events that took place recently</p>
+        </div>
+
+        <div class="past-events-list">
+            {% for event in past_events %}
+            <div class="past-event-card">
+                <div class="past-event-icon">
+                    <i
+                        class="fas fa-{% if event.event_type == 'Technical' %}laptop-code{% elif event.event_type == 'Cultural' %}music{% elif event.event_type == 'Sports' %}trophy{% elif event.event_type == 'Workshop' %}chalkboard-teacher{% elif event.event_type == 'Competition' %}award{% else %}calendar-check{% endif %}"></i>
+                </div>
+                <div class="past-event-info">
+                    <h4>{{ event.event_name }}</h4>
+                    <p>{{ event.event_type }} • {{ event.event_date }} • {{ event.location }}</p>
+                    {% if event.description %}
+                    <p class="description">{{ event.description }}</p>
+                    {% endif %}
+                </div>
+                <button class="btn btn-text btn-sm">
+                    <i class="fas fa-images"></i> View Gallery
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+
+
+    <!-- Announcements -->
+    <div class="section">
+        <div class="section-header">
+            <h2><i class="fas fa-bullhorn"></i> Announcements</h2>
+            <p>Important updates and notices</p>
+        </div>
+
+        <div class="announcements-list">
+            {% for ann in announcements %}
+            <div class="announcement-card">
+                <div class="announcement-icon">
+                    <i class="fas fa-bullhorn"></i>
+                </div>
+                <div class="announcement-content">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <h4>{{ ann.title }}</h4>
+                        {% if session.user_type == 'admin' %}
+                        <a href="{{ url_for('admin_delete_announcement', ann_id=ann.id) }}" style="color: #ef4444;"
+                            onclick="return confirm('Delete announcement?')">
+                            <i class="fas fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    <p class="date">Posted on: {{ ann.created_at }}</p>
+                    <p>{{ ann.content }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p>No announcements yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Add Event Modal (Admin) -->
+{% if session.user_type == 'admin' %}
+<div id="addEventModal" class="modal">
+    <div class="modal-content" style="max-height: 90vh; overflow-y: auto;">
+        <span class="close" onclick="closeAddEventModal()">&times;</span>
+        <h2>Add New Event</h2>
+        <form action="{{ url_for('admin_add_event') }}" method="POST">
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Event Name</label>
+                <input type="text" name="event_name" required
+                    style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+            </div>
+            <div class="grid-form"
+                style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px;">Event Type</label>
+                    <select name="event_type" required
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="Technical">Technical</option>
+                        <option value="Cultural">Cultural</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="Competition">Competition</option>
+                        <option value="Placement">Placement</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px;">Event Date</label>
+                    <input type="date" name="event_date" required
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                </div>
+            </div>
+            <div class="grid-form"
+                style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px;">Location</label>
+                    <input type="text" name="location" required
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                </div>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 5px;">Organizer</label>
+                    <input type="text" name="organizer" required
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px;">Description</label>
+                <textarea name="description" rows="4"
+                    style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeAddEventModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Event</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+</div>
+<script>
+    // Details Modal
+    const detailsModal = document.getElementById("detailsModal");
+
+    function openDetailsModal(name, date, location, organizer, type, description) {
+        document.getElementById("modalEventName").innerText = name;
+        document.getElementById("modalEventDate").querySelector("span").innerText = date;
+        document.getElementById("modalEventLocation").querySelector("span").innerText = location;
+        document.getElementById("modalEventOrganizer").querySelector("span").innerText = organizer;
+        document.getElementById("modalEventType").innerText = type;
+        document.getElementById("modalEventType").className = `event-type type-${type.toLowerCase().replace(' ', '-')}`;
+        document.getElementById("modalEventDescription").innerText = description;
+
+        detailsModal.style.display = "block";
+    }
+
+    function closeDetailsModal() {
+        detailsModal.style.display = "none";
+    }
+
+    // Register Modal
+    const registerModal = document.getElementById("registerModal");
+
+    function openRegisterModal(id, name) {
+        document.getElementById("regEventName").innerText = name;
+        document.getElementById("registerForm").action = `/register-event/${id}`;
+        registerModal.style.display = "block";
+    }
+
+    function closeRegisterModal() {
+        registerModal.style.display = "none";
+    }
+
+    // Event Filtering
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const eventCards = document.querySelectorAll('.event-card');
+
+    filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // Remove active class from all tabs
+            filterTabs.forEach(t => t.classList.remove('active'));
+            // Add active class to clicked tab
+            tab.classList.add('active');
+
+            const filter = tab.getAttribute('data-filter');
+
+            eventCards.forEach(card => {
+                const type = card.getAttribute('data-type');
+                if (filter === 'all' || type === filter) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+
+
+
+    // Add Event Modal
+    const addEventModal = document.getElementById("addEventModal");
+
+    function openAddEventModal() {
+        if (addEventModal) addEventModal.style.display = "block";
+    }
+
+    function closeAddEventModal() {
+        if (addEventModal) addEventModal.style.display = "none";
+    }
+
+    // Close Modals on outside click
+    window.onclick = function (event) {
+        if (event.target == detailsModal) {
+            closeDetailsModal();
+        }
+        if (event.target == registerModal) {
+            closeRegisterModal();
+        }
+        if (event.target == addEventModal) {
+            closeAddEventModal();
+        }
+    }
+</script>
+{% endblock %}
